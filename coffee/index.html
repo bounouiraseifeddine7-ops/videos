@@ -1,0 +1,83 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Coffee corner | بطاقة الوفاء</title><meta name="theme-color" content="#1b100b">
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;700;900&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;font-family:Cairo,system-ui,sans-serif;color:#fbf1e6;background:radial-gradient(900px 500px at 50% -10%,#5a331d,#1b100b 70%) fixed #1b100b}
+main{max-width:430px;margin:auto;padding:24px 18px calc(24px + env(safe-area-inset-bottom))}
+header{text-align:center;margin-bottom:18px}header .logo{width:74px;height:74px;margin:auto;border-radius:24px;background:linear-gradient(140deg,#e9b77a,#a9652f);display:grid;place-items:center;font-size:38px;box-shadow:0 10px 30px #0008}
+h1{margin:10px 0 0;font-size:1.7rem;font-weight:900;direction:ltr}header p{margin:0;color:#c9ae98}
+.card{position:relative;overflow:hidden;border-radius:26px;padding:22px;background:linear-gradient(150deg,#f8eadb,#e7cdb0);color:#3a2115;box-shadow:0 22px 50px #000a}
+.card:after{content:"";position:absolute;inset:-60% auto -60% -40%;width:30%;background:#fff6;transform:rotate(20deg);animation:shine 4s infinite}
+@keyframes shine{60%,100%{left:150%}}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}.name{font-weight:900;font-size:1.25rem}.tag{font:700 .8rem monospace;background:#3a2115;color:#f8eadb;border-radius:8px;padding:3px 8px;direction:ltr}
+.cups{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin:18px 0}
+.cup{aspect-ratio:1;border-radius:50%;border:2px dashed #3a211555;display:grid;place-items:center;font-weight:900;color:#3a211577}
+.cup.on{border:0;font-size:1.45rem;background:radial-gradient(circle at 35% 30%,#a96a3f,#4a2616);box-shadow:0 5px 10px #3a211566}
+.cup.new{animation:pop .7s cubic-bezier(.2,1.8,.4,1)}@keyframes pop{from{transform:scale(2.4) rotate(-90deg);opacity:0}}
+.bar{height:9px;border-radius:9px;background:#3a211522;overflow:hidden}.bar i{display:block;height:100%;background:#a9652f;transition:width .8s}
+.msg{margin:16px 0;text-align:center;font-weight:700;font-size:1.05rem}
+.box{background:#ffffff12;border:1px solid #ffffff1f;border-radius:20px;padding:16px;margin-top:14px}
+input,button{font:inherit;width:100%;border-radius:14px;padding:13px;border:0;margin-top:8px}
+input{background:#fbf1e6;color:#2a170e}button{background:linear-gradient(140deg,#d8924f,#a9652f);color:#fff;font-weight:700;cursor:pointer}
+button.s{width:auto;padding:5px 12px;margin:0;font-size:.85rem}
+.item{border-bottom:1px solid #ffffff1f;padding:10px 0}
+#qr{background:#fff;padding:18px;border-radius:14px;width:max-content;margin:12px auto}
+small{color:#c9ae98}[hidden]{display:none}
+</style></head><body><main>
+<header><div class="logo">☕</div><h1>Coffee corner</h1><p>حي الشهيد وهيب، تيسمسيلت</p></header>
+<div id="app" aria-live="polite"></div>
+</main><script>
+const URL_="https://eiehaofwwdljamhnoyln.supabase.co/rest/v1/rpc/",KEY="sb_publishable_AkJ2_0TF7j8CyBtLCjsDTg_QxhMQp8O";
+const app=document.getElementById("app");
+const q=new URLSearchParams(location.search);
+let code=q.get("s"),token=null,busy=false;
+try{if(code)localStorage.setItem("shop",code);else code=localStorage.getItem("shop");token=localStorage.getItem("token")}catch(e){}
+const scanned=q.has("s");
+const esc=t=>String(t).replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+async function rpc(f,b){const r=await fetch(URL_+f,{method:"POST",headers:{apikey:KEY,"Content-Type":"application/json"},body:JSON.stringify(b)});if(!r.ok)throw 0;return r.json()}
+const note=t=>app.innerHTML=`<div class="box msg">${t}</div>`;
+function fail(){note('تعذر الاتصال. تأكد من الإنترنت.<button onclick="location.reload()">أعد المحاولة</button>')}
+function show(c){
+ const left=c.goal-c.stamps;
+ const m=c.status=="new"?"أهلًا بك! سجلنا قهوتك الأولى 🎉":c.status=="added"?"تمت إضافة ختم جديد ✅":c.status=="wait"?"ختمك مسجل من قبل. الختم القادم بعد "+new Date(c.next).toLocaleTimeString("ar-DZ",{hour:"2-digit",minute:"2-digit"}):"";
+ let cups="";for(let i=1;i<=c.goal;i++)cups+=`<div class="cup ${i<=c.stamps?"on":""} ${i==c.stamps&&(c.status=="new"||c.status=="added")?"new":""}">${i<=c.stamps?"☕":i==c.goal?"🎁":i}</div>`;
+ app.innerHTML=`<section class="card"><div class="row"><span class="name">${esc(c.name)}</span><span class="tag">#${esc(c.tag)}</span></div><div class="cups">${cups}</div><div class="bar"><i style="width:${c.stamps/c.goal*100}%"></i></div></section>
+ <p class="msg">${m}<br>${left<=0?"🎁 مبروك! أرِ بطاقتك لصاحب المحل لتأخذ قهوتك المجانية":"بقيت "+left+" للقهوة المجانية"}</p>
+ <p style="text-align:center"><small>عند كل زيارة امسح رمز المحل من نفس الهاتف والمتصفح. الهدايا المستلمة: ${c.rewards}</small></p>`;
+}
+function form(){
+ app.innerHTML=`<form class="box" id="f"><b>أنشئ بطاقتك: 10 قهوات والهدية علينا</b><input id="n" required minlength="3" maxlength="40" placeholder="اسمك ولقبك" aria-label="اسمك ولقبك"><button>إنشاء بطاقتي</button></form>`;
+ document.getElementById("f").onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;
+  try{const c=await rpc("join_card",{p_code:code,p_name:document.getElementById("n").value});
+   if(c.status=="new"){try{localStorage.setItem("token",c.token)}catch(x){}history.replaceState(null,"",location.pathname);show(c)}else alert(c.status=="badname"?"اكتب اسمك الكامل":"رمز المحل غير صحيح")}
+  catch(x){alert("تعذر الاتصال، أعد المحاولة")}busy=false}
+}
+async function start(){
+ if(!code)return note("امسح رمز QR الموجود في المحل لتحصل على بطاقتك ☕");
+ if(!token)return form();
+ note("جارٍ التحميل…");
+ try{const c=await rpc("card",{p_code:code,p_token:token,p_stamp:scanned});
+  if(c.status=="nocard"){token=null;return form()}
+  if(scanned)history.replaceState(null,"",location.pathname);show(c)}catch(e){fail()}
+}
+// صفحة صاحب المحل: أضف #admin إلى الرابط
+let pass="";
+function login(err=""){app.innerHTML=`<form class="box" id="l"><b>لوحة صاحب المحل</b><input id="c" required placeholder="رمز المحل" aria-label="رمز المحل" value="${esc(code||"")}"><input id="p" type="password" required placeholder="كلمة السر" aria-label="كلمة السر"><button>دخول</button><p>${err}</p></form>`;
+ document.getElementById("l").onsubmit=e=>{e.preventDefault();code=document.getElementById("c").value.trim();pass=document.getElementById("p").value;admin("list")}}
+async function admin(a,id=null){
+ let d;try{d=await rpc("admin",{p_code:code,p_pass:pass,p_action:a,p_id:id})}catch(e){return fail()}
+ if(d.status!="ok")return login("رمز المحل أو كلمة السر غير صحيحة");
+ app.innerHTML=`<div class="box"><b>رمز المحل للطباعة</b><div id="qr"></div><button id="dl">حفظ صورة الرمز</button></div>
+ <div class="box"><b>الزبائن: ${d.customers.length}</b><button id="rf">تحديث</button>${d.customers.map(c=>`<div class="item"><div class="row"><b>${esc(c.name)} <small>#${esc(c.tag)}</small></b><span>${c.stamps}/${d.goal}</span></div><div class="row"><small>${new Date(c.last).toLocaleString("ar-DZ")}</small><span><button class="s" data-a="undo" data-i="${c.id}">إلغاء ختم</button> ${c.stamps>=d.goal?`<button class="s" data-a="redeem" data-i="${c.id}">سلّمت الهدية</button>`:""}</span></div></div>`).join("")}</div>`;
+ const box=document.getElementById("qr"),link=location.origin+location.pathname+"?s="+encodeURIComponent(code);
+ if(window.QRCode){new QRCode(box,{text:link,width:220,height:220,correctLevel:QRCode.CorrectLevel.M});
+  document.getElementById("dl").onclick=()=>{const src=box.querySelector("canvas"),o=document.createElement("canvas");o.width=o.height=1000;const x=o.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,1000,1000);x.imageSmoothingEnabled=false;x.drawImage(src,90,90,820,820);const l=document.createElement("a");l.href=o.toDataURL();l.download="coffee-qr.png";l.click()}}
+ document.getElementById("rf").onclick=()=>admin("list");
+ app.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>admin(b.dataset.a,b.dataset.i));
+}
+addEventListener("hashchange",()=>location.reload());
+location.hash=="#admin"?login():start();
+</script></body></html>
