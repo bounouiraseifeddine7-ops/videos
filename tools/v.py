@@ -70,6 +70,7 @@ V.update({'reset':[
 ("Out. Waiting until you feel motivated.","OUT","waiting",RED,'cards',['later','not in the mood','tomorrow'],'stress'),
 ("In. Starting for just two minutes, even when you don't feel like it.","IN","2 minutes",GT,'clock',['2:00'],'write'),
 ("Which one are you dropping in 2027? Comment below, and follow for daily focus tips.","What's your","OUT?",GT,'end',[],'wave')]})
+exec(open('more.py').read())
 name=sys.argv[1];L=V[name]
 def outline(d,y,s,size,c,sw=8): d.text((540,y),s,font=font(size),fill=c,anchor='mm',stroke_width=sw,stroke_fill=DARK)
 def box(d,x0,y0,x1,y1,c=SH,f=WHITE,r=35): d.rounded_rectangle([x0,y0,x1,y1],r,fill=f,outline=c,width=8)
@@ -120,8 +121,9 @@ def prop(d,kind,data,p,t,c):
         d.line([(470,660),(525,720),(625,600)],fill=GT,width=30,joint='curve')
         box(d,200,880,880,1000,SH,GT,55);d.text((540,940),'Save this video',font=font(56),fill=WHITE,anchor='mm')
 k=Kokoro('k.onnx','voices.bin');aud=[];info=[]
+spd=float(sys.argv[2]) if len(sys.argv)>2 else .97
 for row in L:
-    a,sr=k.create(row[0],voice='am_michael',speed=1.04,lang='en-us')
+    a,sr=k.create(row[0],voice='am_michael',speed=spd,lang='en-us')
     d=math.ceil((len(a)/sr+.22)*FPS)/FPS
     w=row[0].split();chunks=[]
     for x in w:
@@ -130,7 +132,8 @@ for row in L:
     chunks=[' '.join(c) for c in chunks];tot=sum(len(c)+2 for c in chunks);acc=0;ct=[]
     for c in chunks: acc+=(len(c)+2)/tot*len(a)/sr;ct.append((acc,c))
     info.append((d,ct));aud.append(np.concatenate([a,np.zeros(round(d*sr)-len(a))]))
-total=sum(x[0] for x in info);print(name,total)
+total=sum(x[0] for x in info)
+assert total>50,total;print(name,total)
 sf.write(name+'.wav',np.concatenate(aud),sr)
 ff=subprocess.Popen(['ffmpeg','-loglevel','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s','1080x1920','-r',str(FPS),'-i','-','-i',name+'.wav','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p','-c:a','aac','-b:a','128k','-af','loudnorm=I=-14:TP=-1.5','-ar','48000','-shortest','-movflags','+faststart',f'/mnt/user-data/outputs/{name}.mp4'],stdin=subprocess.PIPE)
 T=0
